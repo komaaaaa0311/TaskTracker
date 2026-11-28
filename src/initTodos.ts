@@ -15,15 +15,7 @@ export const initTodos: Todo[] = [
     name: "Todoサンプル2",
     isDone: false,
     priority: 3,
-    deadline: null, // このTodoには期限を設定しない
+    deadline: null, 
     category: "買い物"
-  },
-  {
-    id: uuid(),
-    name: "Todoサンプル3",
-    isDone: false,
-    priority: 1,
-    deadline: null,
-    category: "プライベート"
-  },
-];
+  }
+]
