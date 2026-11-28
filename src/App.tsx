@@ -1,11 +1,10 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faTriangleExclamation,
   faMagnifyingGlass,
   faArrowUp,
   faArrowDown,
-  faImage,
   faXmark,
   faChevronLeft,
   faChevronRight,
@@ -27,7 +26,6 @@ import dayjs from "dayjs";
 
 const localStorageKey = "TodoApp";
 const userNameStorageKey = "TodoApp_UserName";
-const bgImageStorageKey = "TodoApp_BgImage";
 const reminderStorageKey = "TodoApp_ReminderEnabled";
 const notifiedStorageKey = "TodoApp_NotifiedKeys";
 const darkModeStorageKey = "TodoApp_DarkMode";
@@ -82,10 +80,6 @@ const loadUserName = (): string => {
   return localStorage.getItem(userNameStorageKey) ?? "ゲスト";
 };
 
-const loadBgImage = (): string | null => {
-  return localStorage.getItem(bgImageStorageKey);
-};
-
 const loadDarkMode = (): boolean => {
   const saved = localStorage.getItem(darkModeStorageKey);
   if (saved !== null) {
@@ -105,49 +99,9 @@ const getTodoNameError = (name: string): string => {
   return "";
 };
 
-// localStorageの容量制限に収まるよう画像をリサイズ
-const compressImageToDataUrl = (file: File): Promise<string> => {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      const img = new Image();
-      img.onload = () => {
-        const maxDimension = 1920;
-        let { width, height } = img;
-
-        if (width > maxDimension || height > maxDimension) {
-          if (width > height) {
-            height = Math.round((height * maxDimension) / width);
-            width = maxDimension;
-          } else {
-            width = Math.round((width * maxDimension) / height);
-            height = maxDimension;
-          }
-        }
-
-        const canvas = document.createElement("canvas");
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext("2d");
-        if (!ctx) {
-          reject(new Error("Canvasの初期化に失敗しました"));
-          return;
-        }
-        ctx.drawImage(img, 0, 0, width, height);
-        resolve(canvas.toDataURL("image/jpeg", 0.8));
-      };
-      img.onerror = () => reject(new Error("画像の読み込みに失敗しました"));
-      img.src = String(reader.result);
-    };
-    reader.onerror = () => reject(new Error("ファイルの読み込みに失敗しました"));
-    reader.readAsDataURL(file);
-  });
-};
-
 const App = () => {
   const [userName, setUserName] = useState<string>(loadUserName);
   const [todos, setTodos] = useState<Todo[]>(loadTodos);
-  const [bgImage, setBgImage] = useState<string | null>(loadBgImage);
   const [isDarkMode, setIsDarkMode] = useState<boolean>(loadDarkMode);
 
   // リマインド通知
@@ -160,6 +114,7 @@ const App = () => {
       localStorage.getItem(reminderStorageKey) === "true"
     );
   });
+
   const [reminderBanner, setReminderBanner] = useState<string | null>(null);
 
   const [newTodoName, setNewTodoName] = useState("");
@@ -176,8 +131,6 @@ const App = () => {
   const [sortOrder, setSortOrder] = useState<SortOrder>("created");
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
   const [currentPage, setCurrentPage] = useState(1);
-
-  const bgInputRef = useRef<HTMLInputElement | null>(null);
 
   const uncompletedCount = todos.filter((todo) => !todo.isDone).length;
   const completedCount = todos.length - uncompletedCount;
@@ -208,20 +161,6 @@ const App = () => {
     localStorage.setItem(userNameStorageKey, userName);
   }, [userName]);
 
-  useEffect(() => {
-    try {
-      if (bgImage) {
-        localStorage.setItem(bgImageStorageKey, bgImage);
-      } else {
-        localStorage.removeItem(bgImageStorageKey);
-      }
-    } catch {
-      alert(
-        "画像サイズが大きすぎるため保存できませんでした。別の画像をお試しください。",
-      );
-    }
-  }, [bgImage]);
-
   // 期限15分前・期限の自動チェック＆通知
   useEffect(() => {
     if (!isReminderEnabled) return;
@@ -229,6 +168,7 @@ const App = () => {
     const checkReminders = () => {
       const now = Date.now();
       let notifiedKeys: string[];
+
       try {
         notifiedKeys = JSON.parse(
           localStorage.getItem(notifiedStorageKey) ?? "[]",
@@ -236,6 +176,7 @@ const App = () => {
       } catch {
         notifiedKeys = [];
       }
+
       const notifiedSet = new Set(notifiedKeys);
       let updated = false;
 
@@ -248,14 +189,17 @@ const App = () => {
         // 1. 期限15分前通知
         if (diffMinutes > 0 && diffMinutes <= 15) {
           const key = `${todo.id}_${deadlineMs}_soon`;
+
           if (!notifiedSet.has(key)) {
             const msg = `まもなく期限です（残り約${Math.ceil(diffMinutes)}分）: ${todo.name}`;
+
             if (
               "Notification" in window &&
               Notification.permission === "granted"
             ) {
               new Notification("TaskTracker リマインダー", { body: msg });
             }
+
             setReminderBanner(msg);
             notifiedSet.add(key);
             updated = true;
@@ -265,14 +209,17 @@ const App = () => {
         // 2. 期限切れ通知（期限を過ぎて1時間以内）
         if (diffMinutes <= 0 && diffMinutes >= -60) {
           const key = `${todo.id}_${deadlineMs}_overdue`;
+
           if (!notifiedSet.has(key)) {
             const msg = `【重要】 ${todo.name}の期限が過ぎました！`;
+
             if (
               "Notification" in window &&
               Notification.permission === "granted"
             ) {
               new Notification("TaskTracker 期限アラート", { body: msg });
             }
+
             setReminderBanner(msg);
             notifiedSet.add(key);
             updated = true;
@@ -290,6 +237,7 @@ const App = () => {
 
     checkReminders();
     const timerId = window.setInterval(checkReminders, 15000);
+
     return () => window.clearInterval(timerId);
   }, [todos, isReminderEnabled]);
 
@@ -306,6 +254,7 @@ const App = () => {
     }
 
     let permission = Notification.permission;
+
     if (permission === "default") {
       permission = await Notification.requestPermission();
     }
@@ -313,6 +262,7 @@ const App = () => {
     if (permission === "granted") {
       setIsReminderEnabled(true);
       localStorage.setItem(reminderStorageKey, "true");
+
       new Notification("TaskTracker", {
         body: "リマインド通知をONにしました。期限15分前と期限到達時にお知らせします。",
       });
@@ -320,22 +270,6 @@ const App = () => {
       alert(
         "ブラウザの通知がブロックされています。ブラウザの設定から通知を許可してください。",
       );
-    }
-  };
-
-  const handleBgImageUpload = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    try {
-      const compressedDataUrl = await compressImageToDataUrl(file);
-      setBgImage(compressedDataUrl);
-    } catch {
-      alert("背景画像の設定に失敗しました。");
-    } finally {
-      if (bgInputRef.current) {
-        bgInputRef.current.value = "";
-      }
     }
   };
 
@@ -382,6 +316,7 @@ const App = () => {
       setIsNameTouched(true);
       return;
     }
+
     const newTodo: Todo = {
       id: uuid(),
       name: newTodoName.trim(),
@@ -390,6 +325,7 @@ const App = () => {
       deadline: newTodoDeadline,
       category: newTodoCategory,
     };
+
     setTodos((currentTodos) => [...currentTodos, newTodo]);
     setNewTodoName("");
     setNewTodoPriority(3);
@@ -414,6 +350,7 @@ const App = () => {
   const handleSortOrderChange = (newOrder: SortOrder) => {
     setSortOrder(newOrder);
     setCurrentPage(1);
+
     if (newOrder === "priority") {
       setSortDirection("desc");
     } else {
@@ -425,15 +362,18 @@ const App = () => {
   const filteredTodos = todos.filter((todo) => {
     if (filterStatus === "active" && todo.isDone) return false;
     if (filterStatus === "completed" && !todo.isDone) return false;
+
     if (filterCategory !== "all" && todo.category !== filterCategory) {
       return false;
     }
+
     if (
       searchQuery.trim() !== "" &&
       !todo.name.toLowerCase().includes(searchQuery.trim().toLowerCase())
     ) {
       return false;
     }
+
     return true;
   });
 
@@ -451,11 +391,14 @@ const App = () => {
         if (!a.deadline && !b.deadline) return 0;
         if (!a.deadline) return 1;
         if (!b.deadline) return -1;
+
         return (a.deadline.getTime() - b.deadline.getTime()) * dir;
       }
+
       if (sortOrder === "priority") {
         return (a.priority - b.priority) * dir;
       }
+
       return 0;
     });
   })();
@@ -464,8 +407,10 @@ const App = () => {
     1,
     Math.ceil(visibleTodos.length / ITEMS_PER_PAGE),
   );
+
   const safeCurrentPage = Math.min(currentPage, totalPages);
   const startIndex = (safeCurrentPage - 1) * ITEMS_PER_PAGE;
+
   const paginatedTodos = visibleTodos.slice(
     startIndex,
     startIndex + ITEMS_PER_PAGE,
@@ -478,6 +423,7 @@ const App = () => {
 
   const completeCurrentPageTodos = () => {
     const targetIds = new Set(paginatedTodos.map((todo) => todo.id));
+
     setTodos((currentTodos) =>
       currentTodos.map((todo) =>
         targetIds.has(todo.id) ? { ...todo, isDone: true } : todo,
@@ -486,17 +432,8 @@ const App = () => {
   };
 
   return (
-    <div
-      style={bgImage ? { backgroundImage: `url(${bgImage})` } : undefined}
-      className="min-h-screen w-full bg-slate-50 bg-cover bg-fixed bg-center px-4 py-10 text-slate-800 transition-colors dark:bg-slate-950 dark:text-slate-100"
-    >
-      <div
-        className={twMerge(
-          "mx-auto max-w-2xl",
-          bgImage &&
-            "rounded-xl bg-white/10 p-6 shadow-lg backdrop-blur-sm dark:bg-slate-900/85",
-        )}
-      >
+    <div className="min-h-screen w-full bg-slate-50 px-4 py-10 text-slate-800 transition-colors dark:bg-slate-950 dark:text-slate-100">
+      <div className="mx-auto max-w-2xl">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <h1 className="text-2xl font-bold">TaskTracker</h1>
 
@@ -541,34 +478,6 @@ const App = () => {
               />
               {isReminderEnabled ? "通知ON" : "通知OFF"}
             </button>
-
-            {/* 背景画像設定・リセットボタン */}
-            <button
-              type="button"
-              onClick={() => bgInputRef.current?.click()}
-              className="cursor-pointer rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-            >
-              <FontAwesomeIcon icon={faImage} className="mr-1" />
-              背景画像
-            </button>
-            {bgImage && (
-              <button
-                type="button"
-                onClick={() => setBgImage(null)}
-                title="背景画像をリセット"
-                className="cursor-pointer rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-rose-600 hover:bg-rose-50 dark:border-slate-600 dark:bg-slate-800 dark:text-rose-400 dark:hover:bg-rose-950"
-              >
-                <FontAwesomeIcon icon={faXmark} className="mr-1" />
-                背景解除
-              </button>
-            )}
-            <input
-              ref={bgInputRef}
-              type="file"
-              accept="image/*"
-              onChange={handleBgImageUpload}
-              className="hidden"
-            />
           </div>
         </div>
 
@@ -593,6 +502,7 @@ const App = () => {
               />
               <span>{reminderBanner}</span>
             </div>
+
             <button
               type="button"
               onClick={() => setReminderBanner(null)}
@@ -615,10 +525,12 @@ const App = () => {
                 <FontAwesomeIcon icon={faThumbtack} />
                 <span>期限切れ・24時間以内のタスク（要対応）</span>
               </span>
+
               <span className="rounded-full bg-red-600 px-2 py-0.5 text-white">
                 {urgentTodos.length}件
               </span>
             </div>
+
             <div className="flex flex-col gap-2">
               {urgentTodos.map((todo) => (
                 <TodoItem
@@ -640,6 +552,7 @@ const App = () => {
               icon={faMagnifyingGlass}
               className="absolute top-1/2 left-3 -translate-y-1/2 text-sm text-slate-400"
             />
+
             <input
               type="text"
               value={searchQuery}
@@ -715,7 +628,9 @@ const App = () => {
               <button
                 type="button"
                 onClick={() => {
-                  setSortDirection((prev) => (prev === "asc" ? "desc" : "asc"));
+                  setSortDirection((prev) =>
+                    prev === "asc" ? "desc" : "asc"
+                  );
                   setCurrentPage(1);
                 }}
                 aria-label={
@@ -734,7 +649,7 @@ const App = () => {
           </div>
         </div>
 
-        {/* タスク一覧（1ページあたり最大5件） */}
+        {/* タスク一覧 */}
         <TodoList
           todos={paginatedTodos}
           totalCount={todos.length}
@@ -742,8 +657,6 @@ const App = () => {
           updateTodo={updateTodo}
           remove={remove}
         />
-
-        {/* ページネーションコントロール（6件以上のときに表示） */}
         {totalPages > 1 && (
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-md border border-slate-200 bg-white/90 px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-800/90">
             <span className="text-slate-600 dark:text-slate-300">
@@ -863,6 +776,7 @@ const App = () => {
               <label className="shrink-0 font-bold" htmlFor="newTodoName">
                 名前
               </label>
+
               <input
                 id="newTodoName"
                 name="todoName"
@@ -882,6 +796,7 @@ const App = () => {
                 placeholder="2文字以上、32文字以内で入力してください"
               />
             </div>
+
             {showNewTodoNameError && (
               <div
                 id="newTodoNameError"
@@ -892,6 +807,7 @@ const App = () => {
                   icon={faTriangleExclamation}
                   className="mr-0.5"
                 />
+
                 <div>{newTodoNameError}</div>
               </div>
             )}
@@ -901,6 +817,7 @@ const App = () => {
             <label className="font-bold" htmlFor="newTodoCategory">
               カテゴリ
             </label>
+
             <select
               id="newTodoCategory"
               value={newTodoCategory}
@@ -919,6 +836,7 @@ const App = () => {
 
           <div>
             <div className="mb-1 font-bold">優先度</div>
+
             <div className="flex gap-5">
               {["低", "中", "高"].map((label, index) => (
                 <label key={label} className="flex items-center space-x-1">
@@ -940,6 +858,7 @@ const App = () => {
             <label className="font-bold" htmlFor="deadline">
               期限
             </label>
+
             <input
               type="datetime-local"
               id="deadline"

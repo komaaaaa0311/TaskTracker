@@ -23,7 +23,7 @@ export const initTodos: Todo[] = [
     name: "Todoサンプル3",
     isDone: false,
     priority: 1,
-    deadline: new Date(2026, 10, 11),
+    deadline: null,
     category: "プライベート"
   },
 ];
