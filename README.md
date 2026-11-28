@@ -126,12 +126,196 @@ The above copyright notice and this permission notice shall be included in all
 copies or substantial portions of the Software.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,# TaskTracker
+
+**やるべきことを忘れず、期限と優先度を意識して行動するためのタスク管理アプリ**です。
+
+公開URL（GitHub Pages）：[TaskTracker を使う](https://komaaaaa0311.github.io/react-todo-app/)
+
+## アプリ概要
+
+TaskTrackerは、React、TypeScript、Tailwind CSSを使用して開発したWebアプリです。学校の課題や提出物、買い物、プライベートの予定などを一つの画面で管理できます。特に、期限が近いタスクを見落とさないことと、複数のタスクの中から優先して取り組むものを判断しやすくすることを重視しています。
+
+データの管理はフロントエンドだけで完結しており、アカウント登録や専用のサーバーは必要ありません。
+
+![TaskTrackerのメイン画面](./images/main-screen.png)
+
+*図1：メイン画面。期限の警告、検索・絞り込み、タスク一覧、一括操作を配置しています。*
+
+## 開発動機
+
+日々の生活の中で、提出しなければならない課題や予定、買い物など、やらなければならないことを忘れ、不便を感じたり、損をしてしまったりすることが度々あった。特に、学校の課題が複数重なると、何をいつまでに終わらせる必要があるのかを把握することが難しく、やり忘れにつながることがあった。
+
+そこで、単にタスクを登録するだけではなく、期限や優先度をもとに、今取り組むべきことが分かるアプリを作成しようと考えた。学校生活での課題管理を中心に、普段の生活でも使えるようにしたのがTaskTrackerである。
+
+## 主な機能
+
+| 機能 | 内容 |
+| --- | --- |
+| タスクの登録・編集・削除 | タスク名、カテゴリ、優先度、期限を設定・変更できる。 |
+| 完了状態の管理 | チェックボックスで完了・未完了を切り替え、件数を確認できる。 |
+| 期限間近のタスクの強調 | 期限切れ・24時間以内の未完了タスクを画面上部にまとめて表示する。 |
+| リマインド通知 | 期限15分前や期限経過時にブラウザで通知する。 |
+| 検索・絞り込み | タスク名、完了状態、カテゴリを組み合わせて検索できる。 |
+| 並び替え | 登録順、期限順、優先度順を昇順・降順で切り替えられる。 |
+| ページ切り替え | 通常のタスク一覧を1ページにつき最大5件に分けて表示する。 |
+| 一括操作 | 表示中のタスクの完了、完了済み・期限切れタスクの削除ができる。 |
+| 表示設定 | ユーザー名の変更、ライト・ダークモードの切り替えができる。 |
+| データの自動保存 | LocalStorageを利用してタスクや設定を保存する。 |
+
+## 使い方
+
+### 1. タスクを追加する
+
+画面下部の「新しいタスクの追加」から、必要な情報を入力します。
+
+![新しいタスクの追加フォーム](./images/add-task.png)
+
+*図2：タスク追加画面。名前、カテゴリ、優先度、期限を設定できます。*
+
+| 項目 | 操作方法 |
+| --- | --- |
+| 名前 | 前後の空白を除いて2文字以上、32文字以内で入力する。 |
+| カテゴリ | 学校・仕事、買い物、プライベート、その他から選択する。 |
+| 優先度 | 低・中・高の3段階から選択する。 |
+| 期限 | 日付と時刻を指定する。期限が不要な場合は空欄にする。 |
+
+「追加」を押すと、タスク一覧に登録されます。入力条件を満たさない名前の場合、追加ボタンは押せないようになっています。
+
+### 2. タスクを管理する
+
+- タスクの左側にあるチェックボックスで、完了・未完了を切り替えます。
+- 鉛筆アイコンを押すと、登録した内容を編集できます。変更後は「保存」を押します。
+- ゴミ箱アイコンを押すと、そのタスクを削除します。
+- 星（★）の数で優先度を確認できます。星が多いほど優先度が高くなります。
+
+### 3. 検索・絞り込み・並び替えを利用する
+
+検索欄にタスク名の一部を入力すると、該当するタスクが表示されます。「すべて」「未完了」「完了済み」やカテゴリを選ぶことで、表示するタスクをさらに絞り込めます。
+
+並び替えの基準は登録順・期限順・優先度順から選択でき、矢印ボタンで昇順・降順を変更できます。通常の一覧に6件以上の該当タスクがある場合は、ページ切り替えボタンが表示されます。
+
+### 4. 期限を確認し、通知を設定する
+
+期限が過ぎたタスクや期限まで24時間以内の未完了タスクは、画面上部の「期限切れ・24時間以内のタスク（要対応）」に表示されます。通常の一覧とは別に表示されるため、検索条件やページに関係なく確認できます。
+
+画面右上の「通知OFF」を押してブラウザの通知を許可すると、リマインド通知が有効になります。「通知ON」を押すと無効にできます。
+
+通知の利用には対応ブラウザと通知の許可が必要です。また、アプリを閉じている間は通知されません。
+
+### 5. 一括操作を利用する
+
+| ボタン | 操作内容 |
+| --- | --- |
+| 表示中のタスクを完了 | 現在のページに表示されている未完了タスクを完了する。 |
+| 完了済みのタスクを削除 | 完了済みのタスクをすべて削除する。 |
+| 期限切れのタスクを削除 | 期限が過ぎた未完了タスクをすべて削除する。 |
+
+削除の確認画面や取り消し機能はないため、削除ボタンを押す前に対象を確認してください。
+
+### 6. ユーザー名と表示テーマを変更する
+
+画面上部のユーザー名の横にある鉛筆アイコンを押すと、名前を変更できます。また、右上の「ダーク」または「ライト」を押すと表示テーマが切り替わります。
+
+## 特に挑戦・工夫したところ
+
+### 1. 期限の見落としを防ぐ仕組み
+
+課題が多いと、通常の一覧の中に期限間近のタスクが埋もれてしまうことがある。そこで、期限まで24時間以内のタスクと期限切れのタスクを通常の一覧とは別に抽出し、画面上部にまとめて表示するようにした。さらに、期限間近と期限切れを色で区別し、タスクの状態を視覚的に判断できるようにしている。
+
+リマインド通知は、`useEffect` と `setInterval` を利用して15秒ごとに期限を確認する。タスクのID・期限・通知の種類を組み合わせたキーをLocalStorageに記録することで、同じ内容の通知が繰り返し送られないようにした。通知機能が無効な場合やコンポーネントの更新時には、不要なタイマーが残らないようにしている。
+
+![期限に応じた表示と通知の仕組み](./images/deadline-flow.png)
+
+*図3：期限の状態と通知のタイミングを整理した解説図。*
+
+### 2. タスクが増えても探しやすい一覧
+
+カテゴリ分けだけでなく、検索や完了状態による絞り込みを組み合わせることで、目的のタスクを探しやすくした。期限順や優先度順の並び替えを使うことで、取り組む順番も判断しやすい。
+
+実装では、`filter()` で表示対象を抽出し、`sort()` などで並び替え、`slice()` で現在のページに表示する5件を取り出す。並び替えの際には配列をコピーし、元のタスク配列を直接変更しないようにしている。また、検索条件や並び順を変更した際には1ページ目に戻す処理を入れた。
+
+![検索からページ表示までの処理](./images/filter-flow.png)
+
+*図4：タスク配列から表示するタスクを求める処理の流れ。*
+
+### 3. LocalStorageを使ったデータの永続化
+
+タスクを登録しても、ページを再読み込みするたびに消えてしまうと日常的に利用することが難しい。そこで、タスクの状態が変化した際に `useEffect` を使ってデータをLocalStorageに保存するようにした。
+
+保存する際には `JSON.stringify()` で文字列に変換し、再読み込み時には `JSON.parse()` で復元する。期限の情報はそのままでは文字列になるため、読み込み時に `new Date()` でDate型に戻してから利用するようにした。
+
+![データの保存と復元の流れ](./images/storage-flow.png)
+
+*図5：ReactのstateとLocalStorageの間でデータを保存・復元する仕組み。*
+
+### 4. UI・UXとレスポンシブ対応
+
+優先度は星の数、期限切れは赤色、期限間近は黄色系の色で区別し、文字だけでなく見た目からも状態が分かるようにした。また、入力内容が不正な場合や一括操作の対象が存在しない場合には、ボタンを無効化することで不要な操作を防いでいる。
+
+Tailwind CSSの `flex-wrap` や `w-full`、`max-w-2xl` などを利用し、画面の幅に応じてボタンや入力項目が折り返されるようにした。ライト・ダークモードにも対応させ、利用環境に応じて表示を切り替えられるようにしている。
+
+## 使用技術
+
+| 技術・ライブラリ | 用途 |
+| --- | --- |
+| React | コンポーネントの作成、stateによる画面・タスクの状態管理 |
+| TypeScript | タスクや関数の型定義、型の不一致によるミスの防止 |
+| Tailwind CSS | レイアウト、配色、レスポンシブ対応、ダークモード |
+| Vite | 開発サーバーの起動、ビルド |
+| dayjs | 日付・時刻の表示形式の変換、期限の比較 |
+| uuid | タスクごとに一意なIDを生成 |
+| Font Awesome | 検索、編集、削除、通知などのアイコン表示 |
+| tailwind-merge | 条件に応じたTailwind CSSクラスの結合 |
+| LocalStorage | タスクやユーザー設定の保存 |
+| Notifications API | ブラウザのリマインド通知 |
+| Git / GitHub | ソースコードの管理 |
+| GitHub Pages | Webアプリの公開 |
+
+## ソースコードの構成
+
+| ファイル | 役割 |
+| --- | --- |
+| `App.tsx` | タスクの状態管理、検索・絞り込み、並び替え、通知、画面全体の構成 |
+| `TodoList.tsx` | タスク一覧の表示と、各TodoItemへのpropsの受け渡し |
+| `TodoItem.tsx` | 個別のタスク表示、編集、完了状態の切り替え、削除 |
+| `WelcomeMessage.tsx` | 挨拶、ユーザー名の変更、未完了タスク数の表示 |
+| `types.ts` | タスクとカテゴリの型定義 |
+| `initTodos.ts` | 初回起動時のサンプルタスク |
+| `index.css` | Tailwind CSSの読み込みとダークモードの設定 |
+| `main.tsx` | Reactアプリの起動 |
+
+## ローカル環境での起動方法
+
+Node.jsとnpmが利用できる環境で、リポジトリを取得した後、プロジェクトのディレクトリで以下を実行します。
+
+```bash
+npm install
+npm run dev
+```
+
+ターミナルに表示されるURLにアクセスするとアプリを利用できます。公開用のビルドは `npm run build` で実行できます。
+
+## 現在の制約と今後の改善点
+
+現在はLocalStorageを使用しているため、同じブラウザではデータを引き続き利用できるが、別の端末やブラウザとのデータ共有はできない。また、ブラウザのサイトデータを削除すると、登録済みのタスクも消去される。リマインド通知はアプリの起動中に動作するため、バックグラウンドでの実行状況によっては通知が遅れることがある。
+
+今後の改善案として、タスクデータのエクスポート・インポート機能や、誤って削除したタスクを復元する機能などを追加できれば、より安心して日常的に利用できるアプリになると考えている。
+
+## 開発期間
+
+**開発期間：2026.10.16 ～ 2026.11.16（約35時間）**
+
+## ライセンス
+MIT License
+
+Copyright (c) 2026 Koma Fukushima
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
 ## 開発履歴
