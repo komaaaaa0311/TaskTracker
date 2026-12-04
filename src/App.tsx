@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
@@ -117,11 +118,16 @@ const App = () => {
 
   const [reminderBanner, setReminderBanner] = useState<string | null>(null);
 
+  // しつこいモード
+  const [isPersistentReminder, setIsPersistentReminder] =
+    useState<boolean>(false);
+
   const [newTodoName, setNewTodoName] = useState("");
   const [newTodoPriority, setNewTodoPriority] = useState(3);
   const [newTodoDeadline, setNewTodoDeadline] = useState<Date | null>(null);
   const [newTodoCategory, setNewTodoCategory] =
     useState<TodoCategory>("学校・仕事");
+
   const [isNameTouched, setIsNameTouched] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [filterStatus, setFilterStatus] = useState<FilterStatus>("all");
@@ -197,7 +203,9 @@ const App = () => {
               "Notification" in window &&
               Notification.permission === "granted"
             ) {
-              new Notification("TaskTracker リマインダー", { body: msg });
+              new Notification("TaskTracker リマインダー", {
+                body: msg,
+              });
             }
 
             setReminderBanner(msg);
@@ -206,22 +214,37 @@ const App = () => {
           }
         }
 
-        // 2. 期限切れ通知（期限を過ぎて1時間以内）
-        if (diffMinutes <= 0 && diffMinutes >= -60) {
-          const key = `${todo.id}_${deadlineMs}_overdue`;
+        // 2. 期限切れ通知・しつこいモード
+        if (
+          diffMinutes <= 0 &&
+          (isPersistentReminder || diffMinutes >= -60)
+        ) {
+          const elapsedMinutes = Math.floor(-diffMinutes);
+
+          const overdueKey = `${todo.id}_${deadlineMs}_overdue`;
+
+          const key =
+            isPersistentReminder && elapsedMinutes >= 1
+              ? `${overdueKey}_${elapsedMinutes}`
+              : overdueKey;
 
           if (!notifiedSet.has(key)) {
-            const msg = `【重要】 ${todo.name}の期限が過ぎました！`;
+            const msg = isPersistentReminder
+              ? `【重要】${todo.name}の期限を${elapsedMinutes}分過ぎています！`
+              : `【重要】${todo.name}の期限が過ぎました！`;
 
             if (
               "Notification" in window &&
               Notification.permission === "granted"
             ) {
-              new Notification("TaskTracker 期限アラート", { body: msg });
+              new Notification("TaskTracker 期限アラート", {
+                body: msg,
+              });
             }
 
             setReminderBanner(msg);
             notifiedSet.add(key);
+            notifiedSet.add(overdueKey);
             updated = true;
           }
         }
@@ -236,10 +259,11 @@ const App = () => {
     };
 
     checkReminders();
+
     const timerId = window.setInterval(checkReminders, 15000);
 
     return () => window.clearInterval(timerId);
-  }, [todos, isReminderEnabled]);
+  }, [todos, isReminderEnabled, isPersistentReminder]);
 
   const toggleReminder = async () => {
     if (!("Notification" in window)) {
@@ -478,6 +502,26 @@ const App = () => {
               />
               {isReminderEnabled ? "通知ON" : "通知OFF"}
             </button>
+
+            {/* しつこいモード切り替えボタン */}
+            <button
+              type="button"
+              onClick={() => setIsPersistentReminder((prev) => !prev)}
+              disabled={!isReminderEnabled}
+              aria-pressed={isPersistentReminder}
+              className={twMerge(
+                "cursor-pointer rounded-md border px-2.5 py-1 text-xs font-medium transition",
+                isPersistentReminder
+                  ? "border-red-500 bg-red-500 text-white hover:bg-red-600"
+                  : "border-slate-300 bg-white text-slate-700 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200",
+                "disabled:cursor-not-allowed disabled:opacity-50",
+              )}
+            >
+              <FontAwesomeIcon icon={faBell} className="mr-1" />
+              {isPersistentReminder
+                ? "しつこいモードON"
+                : "しつこいモードOFF"}
+            </button>
           </div>
         </div>
 
@@ -657,6 +701,7 @@ const App = () => {
           updateTodo={updateTodo}
           remove={remove}
         />
+
         {totalPages > 1 && (
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-md border border-slate-200 bg-white/90 px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-800/90">
             <span className="text-slate-600 dark:text-slate-300">
@@ -675,7 +720,7 @@ const App = () => {
                   setCurrentPage((p) => Math.max(1, safeCurrentPage - 1))
                 }
                 disabled={safeCurrentPage <= 1}
-                className="cursor-pointer rounded border border-slate-300 bg-white px-2.5 py-1 font-medium text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-200 dark:hover:bg-slate-600"
+                className="cursor-pointer rounded border border-slate-300 bg-white px-2.5 py-1 font-medium hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-200 dark:hover:bg-slate-600"
               >
                 <FontAwesomeIcon icon={faChevronLeft} className="mr-1" />
                 前へ
@@ -707,7 +752,7 @@ const App = () => {
                   )
                 }
                 disabled={safeCurrentPage >= totalPages}
-                className="cursor-pointer rounded border border-slate-300 bg-white px-2.5 py-1 font-medium text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-200 dark:hover:bg-slate-600"
+                className="cursor-pointer rounded border border-slate-300 bg-white px-2.5 py-1 font-medium hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-200 dark:hover:bg-slate-600"
               >
                 次へ
                 <FontAwesomeIcon icon={faChevronRight} className="ml-1" />
